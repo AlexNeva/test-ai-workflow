@@ -1,1 +1,1 @@
-const getUser = () => 'Sasha';
+const getUser = () => 'Misha';
