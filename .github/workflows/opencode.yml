@@ -1,0 +1,65 @@
+name: OpenCode issue comment
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+concurrency:
+  group: opencode-issue-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  explain:
+    if: >-
+      github.event.issue.pull_request == null &&
+      (github.event.comment.author_association == 'OWNER' ||
+       github.event.comment.author_association == 'MEMBER' ||
+       github.event.comment.author_association == 'COLLABORATOR') &&
+      github.event.comment.user.type != 'Bot' &&
+      startsWith(github.event.comment.body, '/oc ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install OpenCode CLI
+        run: |
+          npm ci --no-audit --no-fund
+          ./node_modules/.bin/opencode --version
+
+      - name: Prepare issue context
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue view "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --json title,body,comments,author,state,url > .issue.json
+
+      - name: Run OpenCode
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENCODE_MODEL: opencode/deepseek-v4.1-flash
+          NO_COLOR: "1"
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          ./node_modules/.bin/opencode run --standalone --archived \
+            --agent issue-explainer --model "$OPENCODE_MODEL" \
+            "Explain GitHub issue #${ISSUE_NUMBER}. The issue title, body, and comments are in .issue.json. Do not change any files. Return only the markdown body of the reply comment." \
+            > answer.md
+
+      - name: Post answer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          test -s answer.md
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file answer.md

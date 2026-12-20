@@ -1,0 +1,13 @@
+{
+  "name": "test-ai-workflow",
+  "private": true,
+  "scripts": {
+    "check": "./scripts/check.sh"
+  },
+  "devDependencies": {
+    "@opencode/cli": "2.6.6"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

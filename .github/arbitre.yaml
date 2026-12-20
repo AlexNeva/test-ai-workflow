@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jdx/arbitre/v3.1.0/schema/arbitre-config.json
+profile: default
+
+ignores:
+  - rule: dangerous-triggers
+    file: .github/workflows/opencode.yml
+    reason: "issue_comment is required for the /oc command; the job is restricted to issues, trusted author associations and non-bot users, and the OpenCode step has no GitHub token."
+    expires: "2027-03-31"
